@@ -23,7 +23,7 @@ async function copyLink(page, text, scope) {
   return url.href
 }
 
-test('replays the real filtered search at the reviewed pace across a theme change', async ({ page }) => {
+test('replays the real filtered search at the reviewed pace across a theme change', async ({ page, colorScheme }) => {
   const text = 'MIDI + clock & / #?'
   const url = await copyLink(page, text, 'disting-ex')
   const manual = await links(page)
@@ -37,8 +37,10 @@ test('replays the real filtered search at the reviewed pace across a theme chang
   await expect(input(page)).toHaveValue('')
   await page.clock.runFor(500)
   await expect(input(page)).toHaveValue(/^MIDI/)
-  await page.emulateMedia({ colorScheme: 'dark' })
-  await page.clock.runFor(1100)
+  await page.emulateMedia({ colorScheme: colorScheme === 'dark' ? 'light' : 'dark' })
+  await page.clock.runFor(400)
+  await page.emulateMedia({ colorScheme })
+  await page.clock.runFor(700)
   await expect(skip(page)).toBeHidden()
   await expect(input(page)).toHaveValue(text)
   await expect(product(page)).toBeEnabled()

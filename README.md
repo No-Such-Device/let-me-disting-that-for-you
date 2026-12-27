@@ -23,7 +23,8 @@ saved data. For a local session without background downloads, use
 Run `npm test` for the offline tests. After building the catalogue, install
 Chromium once with `npx playwright install chromium` and run
 `npm run test:browser`. The suite starts its own preview on port 4173
-and exercises every product filter on desktop and phone layouts.
+and exercises every product filter on desktop and phone layouts in both
+Ice (light) and Graphite (dark).
 
 ## Inspect the catalogue
 
@@ -121,7 +122,8 @@ through inheritance or separated words alone counts once.
 
 **Copy link** shares the current search using `?q=Granulator&product=disting-ex`.
 An empty product value searches all products. **Preview shared link** plays
-the animation locally. Opening a link records the query and product in
+the animation locally. Choose **Skip** or press Escape to finish it immediately.
+Opening a link records the query and product in
 session storage before replay starts, so skipping or using reduced motion
 also counts as an opening. When storage is disabled, browser history
 remembers the opening for that entry on reload and return.
