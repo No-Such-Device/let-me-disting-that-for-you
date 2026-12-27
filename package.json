@@ -14,7 +14,11 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
-    "cheerio": "^1.2.0",
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.2",
+    "encoding-sniffer": "^1.0.2",
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {

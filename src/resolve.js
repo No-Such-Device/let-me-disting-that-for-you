@@ -1,5 +1,7 @@
-import { load } from 'cheerio'
+import { selectAll } from 'css-select'
+import { textContent } from 'domutils'
 import { base } from './catalogue.js'
+import { parseHtml } from './html.js'
 
 const origins = new Set([new URL(base).origin, 'https://expert-sleepers.co.uk'])
 
@@ -10,12 +12,12 @@ async function fetchText(url) {
 }
 
 function pdfLinks(html, listing) {
-  const $ = load(html)
-  const links = $('a[href]').toArray().map(a => a.attribs.href)
+  const document = parseHtml(html)
+  const links = selectAll('a[href]', document).map(a => a.attribs.href)
   if (listing === base + 'downloads.html') {
-    for (const script of $('script').toArray()) {
+    for (const script of selectAll('script', document)) {
       const call = /^\s*trackedLink\(\s*["']([^"']+\.pdf)["']\s*\);?\s*$/
-      const file = call.exec($(script).text())?.[1]
+      const file = call.exec(textContent(script))?.[1]
       if (file) links.push('downloads/' + file)
     }
   }
