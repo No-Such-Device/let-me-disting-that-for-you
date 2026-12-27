@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { catalogue } from '../src/catalogue.js'
 import { createSearch } from '../src/search.js'
 
 const manuals = JSON.parse(readFileSync(join(process.env.DATA_DIR ?? 'data', 'manuals.json')))
@@ -73,4 +74,51 @@ test('recovers from an unavailable catalogue', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Could not load')
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('searchbox')).toBeEnabled()
+})
+
+test('every catalogue filter finds its own labelled, attributed manual', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByRole('searchbox')
+  const product = page.getByRole('combobox')
+  const first = page.getByRole('article').first()
+  const expected = catalogue.flatMap(m => m.products)
+  await expect(product.getByRole('option')).toHaveText(['All products', ...expected.map(p => p.name)])
+  for (const { id, name } of expected) {
+    const manual = manuals.find(m => m.products.some(p => p.id === id))
+    const sample = manual.sections.find(s => !s.continued && s.text && /[a-z]/i.test(s.heading))
+    await product.selectOption(id)
+    await input.fill(sample.heading)
+    await expect(first.locator('b')).toHaveText(name)
+    await expect(first.getByRole('link')).toHaveAttribute('href', sample.url)
+    if (manual.version) await expect(first.locator('.meta small')).toHaveText('v' + manual.version)
+    else await expect(first.locator('.meta small')).toHaveCount(0)
+    if (manual.copyright) await expect(first).toContainText(manual.copyright)
+  }
+})
+
+test('exact Feedback parameters precede every passing mention on repeated NT searches', async ({ page }) => {
+  const nt = manuals.find(m => m.id === 'disting-nt')
+  const matches = nt.sections.filter(s => /\bfeedback/i.test(s.heading + ' ' + s.text))
+  const exact = matches.filter(s => s.parameters.includes('Feedback'))
+  expect(exact.length).toBeGreaterThan(0)
+  expect(matches.length).toBeGreaterThan(exact.length)
+
+  await page.goto('/')
+  await page.getByRole('combobox').selectOption(nt.id)
+  const input = page.getByRole('searchbox')
+  const cards = page.getByRole('article')
+  const more = page.getByRole('button', { name: 'Show more results' })
+  let previous
+  for (const query of ['Feedback', 'feedback']) {
+    await input.fill(query)
+    for (let i = 20; i < matches.length; i += 20) await more.click()
+    await expect(cards).toHaveCount(matches.length)
+    await expect(more).toBeHidden()
+    const actual = await cards.getByRole('link').evaluateAll(links => links.map(a => a.ariaLabel))
+    const label = s => ['Page ' + s.page, s.heading, 'disting NT'].join(' · ')
+    expect(actual.slice(0, exact.length)).toEqual(exact.map(label))
+    expect([...actual].sort()).toEqual(matches.map(label).sort())
+    if (previous) expect(actual).toEqual(previous)
+    previous = actual
+  }
 })

@@ -6,10 +6,26 @@ with a playful share link that types and runs the search for its recipient.
 The catalogue maps each product to its official manual and resolves current
 PDF links and multi-page web manuals.
 
-## Run the catalogue
+## Run locally
 
-Use Node.js 22.19 or later. Run `npm ci` to install dependencies and `npm test`
-for the offline tests.
+Use Node.js 22.19 or later. From a fresh checkout run
+
+```sh
+npm ci
+npm run refresh
+npm start
+```
+
+Open [the local site](http://127.0.0.1:8080). Subsequent starts reuse the
+saved data. For a local session without background downloads, use
+`npm run preview` after the first build.
+
+Run `npm test` for the offline tests. After building the catalogue, install
+Chromium once with `npx playwright install chromium` and run
+`npm run test:browser`. The suite starts its own preview on port 4173
+and exercises every product filter on desktop and phone layouts.
+
+## Inspect the catalogue
 
 Run `npm run --silent catalogue` to read the official listings. It writes one
 JSON record per manual to standard output, in catalogue order. Each record
@@ -101,15 +117,7 @@ products or just the selected one. The count includes adjacent phrase
 matches (including prefixes) in the printed heading and body. A match
 through inheritance or separated words alone counts once.
 
-## Preview the search page
-
-After building the data, run `npm run preview` and open
-[the local site](http://127.0.0.1:8080). Set `PORT` to change the port.
-The preview serves the static page and the saved catalogue at
-`/manuals.json`. It reads from the same `DATA_DIR` as the refresh command.
-
-Run `npx playwright install chromium` once and `npm run test:browser`
-to exercise desktop and phone layouts against the built catalogue.
+## Share a search
 
 **Copy link** shares the current search using `?q=Granulator&product=disting-ex`.
 An empty product value searches all products. **Preview shared link** plays
