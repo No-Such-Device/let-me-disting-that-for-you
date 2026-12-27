@@ -52,3 +52,27 @@ a link ending in `#page=N`. A section spanning pages has a separate entry
 for each page with text. When `continued` is true, the heading is inherited
 from a previous page. Parameter names belong to the page and section where
 they appear. Front matter and page numbers stay out of the searchable text.
+
+## Search in the browser
+
+Import `createSearch` from `src/search.js` and call it once with the array of
+indexed manuals in catalogue order. Include each shared manual once.
+
+```js
+const search = createSearch(manuals)
+const all = search('Granulator')
+const filtered = search('Granulator', 'disting-ex')
+```
+
+Search ignores case and treats punctuation as word boundaries. Each query
+word must start a word in the heading or body. An exact parent name also
+finds its subsections. Exact headings rank first, then exact parameters,
+inherited names, whole phrases in headings and bodies, prefix phrases and
+finally words apart. Ties follow catalogue and section order.
+
+Each result carries `products`, `parents`, `heading`, `snippet`, `count` and
+`url`, plus `page`, `version` and `copyright` when available. Show the heading
+path alongside the plain-text snippet. A shared result lists all applicable
+products or just the selected one. The count includes adjacent phrase
+matches (including prefixes) in the printed heading and body. A match
+through inheritance or separated words alone counts once.
