@@ -26,3 +26,15 @@ for each PDF. For web manuals, include all companion pages in reading order.
 When two products officially share a manual, add the other product's ID and
 name to the same entry's `products` array. Update the coverage tests when the
 catalogue changes.
+
+## Index a web manual
+
+Pass the resolved web manual and an array of response buffers in page order
+to `indexWeb(manual, pages)` in `src/web.js`. Keep the original bytes so the
+parser can use each page's declared encoding.
+
+The result keeps the catalogue fields and adds ordered `sections`. Each has a
+`heading`, its `parents` from outermost to innermost, body `text`, named
+`parameters` and an official `url`. Use the heading alongside the snippet so
+readers can find the section even when a browser ignores text fragments.
+The manual's `version` and `copyright` fields are present only when published.
