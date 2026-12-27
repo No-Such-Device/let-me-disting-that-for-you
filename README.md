@@ -38,3 +38,17 @@ The result keeps the catalogue fields and adds ordered `sections`. Each has a
 `parameters` and an official `url`. Use the heading alongside the snippet so
 readers can find the section even when a browser ignores text fragments.
 The manual's `version` and `copyright` fields are present only when published.
+
+## Index a PDF manual
+
+Pass a resolved PDF manual and its response bytes to
+`await indexPdf(manual, bytes)` in `src/pdf.js`. It checks the product,
+cover version, copyright and heading destinations before returning the same
+section format as the web index. Bookmarks supply the heading hierarchy.
+Older software manuals use their indented contents instead.
+
+The index includes `pageCount`. Each section has a one-based PDF `page` and
+a link ending in `#page=N`. A section spanning pages has a separate entry
+for each page with text. When `continued` is true, the heading is inherited
+from a previous page. Parameter names belong to the page and section where
+they appear. Front matter and page numbers stay out of the searchable text.

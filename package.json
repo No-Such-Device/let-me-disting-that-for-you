@@ -10,6 +10,7 @@
     "catalogue": "node scripts/catalogue.js"
   },
   "dependencies": {
-    "cheerio": "^1.2.0"
+    "cheerio": "^1.2.0",
+    "pdfjs-dist": "^6.5.438"
   }
 }
