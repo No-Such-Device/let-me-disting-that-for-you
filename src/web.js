@@ -1,4 +1,8 @@
-import { loadBuffer } from 'cheerio'
+import { is, selectAll, selectOne } from 'css-select'
+import { removeElement, replaceElement, textContent } from 'domutils'
+import { decodeBuffer } from 'encoding-sniffer'
+import { adapter } from 'parse5-htmlparser2-tree-adapter'
+import { parseHtml } from './html.js'
 
 const blocks = new Set(['p', 'div', 'hr', 'li', 'td', 'th', 'pre', 'blockquote', 'dt', 'dd'])
 const clean = text => text.replace(/\s+/g, ' ').trim()
@@ -22,21 +26,23 @@ function sectionUrl(page, section, next, pageText, minky) {
   return page + '#:~:text=' + fragment
 }
 
-function tableLabels($, table) {
-  const rows = $(table).find('tr')
-  const columns = rows.first().children().toArray().map(cell => clean($(cell).text()))
+function tableLabels(table) {
+  const rows = selectAll('tr', table)
+  if (!rows.length) return []
+  const cells = row => row.children.filter(adapter.isElementNode).map(cell => clean(textContent(cell)))
+  const columns = cells(rows[0])
   const setting = columns.indexOf('Setting')
   const description = columns.indexOf('Description')
   if (setting < 0 && (!columns.includes('Parameter') || description < 0)) return []
 
   const names = []
   for (const row of rows.slice(1)) {
-    const cells = $(row).children()
+    const values = cells(row)
     if (setting >= 0) {
-      names.push(clean(cells.eq(setting).text()))
+      names.push(values[setting])
     } else {
       // mk3 parameters are numbered. Only short labels in Description are names.
-      const label = clean(cells.eq(description).text()).replace(/\.$/, '')
+      const label = (values[description] ?? '').replace(/\.$/, '')
       if (label.length <= 60 && !/^(When|Sets|Applies|Selects|Chooses)\b|[.,]/i.test(label)) {
         names.push(label)
       }
@@ -45,25 +51,25 @@ function tableLabels($, table) {
   return names.filter(Boolean)
 }
 
-function parameterLabels($, node, { vcv, minky }) {
-  if (node.name === 'table' && $(node).hasClass('params')) return tableLabels($, node)
+function parameterLabels(node, { vcv, minky }) {
+  if (node.name === 'table' && is(node, '.params')) return tableLabels(node)
   if (vcv && node.name === 'b') {
-    const label = clean($(node).text())
+    const label = clean(textContent(node))
     const after = node.nextSibling?.data?.trim() ?? ''
     if (/^(:|and$|knobs?\b|switch\b|button\b|socket\b)/.test(after) || /^(Inputs?|Outputs?)$/.test(label)) {
       return [label]
     }
   }
   if (minky && node.name === 'li') {
-    const label = /^(.{1,40}) - /.exec(clean($(node).text()))
+    const label = /^(.{1,40}) - /.exec(clean(textContent(node)))
     if (label) return [label[1]]
   }
   return []
 }
 
-function sectionsForPage($, root, url, options) {
+function sectionsForPage(document, root, url, options) {
   const { start, minky, vcv } = options
-  const pageText = clean($('body').text()).toLowerCase()
+  const pageText = clean(textContent(selectAll('body', document))).toLowerCase()
   const page = url.split('#')[0]
   const sections = []
   const parents = []
@@ -83,14 +89,14 @@ function sectionsForPage($, root, url, options) {
     if (tag === 'a' && node.attribs.name) pendingAnchor = node.attribs.name
     if (/^h[1-6]$/.test(tag)) {
       const level = Number(tag[1])
-      const heading = clean($(node).text())
+      const heading = clean(textContent(node))
       if (!heading) return
       if (!current && !minky && heading !== start) return
       if (current && vcv && level <= 2) {
         finished = true
         return
       }
-      const anchor = node.attribs.id || $(node).find('a[name]').attr('name') || pendingAnchor
+      const anchor = node.attribs.id || selectOne('a[name]', node)?.attribs.name || pendingAnchor
       pendingAnchor = undefined
       parents.length = level - 1
       current = { heading, parents: parents.filter(Boolean), text: '', parameters: [], anchor }
@@ -100,22 +106,23 @@ function sectionsForPage($, root, url, options) {
     }
 
     if (current) {
-      current.parameters.push(...parameterLabels($, node, options))
+      current.parameters.push(...parameterLabels(node, options))
       if (blocks.has(tag)) current.text += '\n'
     }
     for (const child of node.children) visit(child)
     if (current && blocks.has(tag)) current.text += '\n'
   }
 
-  root.find('script, style, iframe, nav, aside, footer, .subsubmenus, [hidden]').remove()
-  root.find('br').replaceWith(' ')
-  for (const list of root.find('ul:has(a[href^="#"])')) {
-    const links = $(list).find('a[href^="#"]')
-    if (links.text().replace(/\s/g, '') === $(list).text().replace(/\s/g, '')) {
-      $(list).remove()
+  const ignored = 'script, style, iframe, nav, aside, footer, .subsubmenus, [hidden]'
+  for (const node of selectAll(ignored, root)) removeElement(node)
+  for (const br of selectAll('br', root)) replaceElement(br, adapter.createTextNode(' '))
+  for (const list of selectAll('ul:has(a[href^="#"])', root)) {
+    const links = selectAll('a[href^="#"]', list)
+    if (textContent(links).replace(/\s/g, '') === textContent(list).replace(/\s/g, '')) {
+      removeElement(list)
     }
   }
-  visit(root[0])
+  visit(root)
   return sections.map((section, i) => {
     section.text = section.text.trim()
     const { heading, parents, parameters } = section
@@ -139,19 +146,20 @@ export function indexWeb(manual, pages) {
   const vcv = id.endsWith('-vcv')
   const name = products[0].name.replace(/ for VCV Rack$/, '')
   for (const [i, url] of manual.pages.entries()) {
-    const $ = loadBuffer(pages[i])
-    const root = $(minky ? 'body' : '#content')
-    const title = ' ' + clean($('title').text()).toLowerCase() + ' '
+    const document = parseHtml(decodeBuffer(pages[i]))
+    const root = selectOne(minky ? 'body' : '#content', document)
+    const title = ' ' + clean(textContent(selectAll('title', document))).toLowerCase() + ' '
     // One Minky reference page has another product's title. Its menu and
     // the manual cover identify the source instead.
-    const matches = minky ? $('script[src="menu.js"]').length : title.includes(` ${name.toLowerCase()} `)
-    if (!root.length || !matches) {
+    const matches = minky ? selectOne('script[src="menu.js"]', document)
+      : title.includes(` ${name.toLowerCase()} `)
+    if (!root || !matches) {
       throw new Error('Expected manual for ' + name + ' at ' + url)
     }
-    const notice = clean($('footer').text().split('|')[0])
+    const notice = clean(textContent(selectAll('footer', document)).split('|')[0])
     if (/©|copyright/i.test(notice)) index.copyright = notice
     const start = id === 'disting-mk3' ? mk3[i] : 'User Manual'
-    const sections = sectionsForPage($, root, url, { minky, vcv, start })
+    const sections = sectionsForPage(document, root, url, { minky, vcv, start })
     if (!sections.length || (!minky && !sections.some(s => s.text))) {
       throw new Error('Empty manual at ' + url)
     }

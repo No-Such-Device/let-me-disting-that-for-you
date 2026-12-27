@@ -30,6 +30,17 @@ test('isolates manual text and preserves heading paths, anchors and inline spaci
     ['clock', 'rate', 'power', 'io'].map(name => source.pages[0] + '#' + name))
 })
 
+test('decodes declared UTF-8 and skips hidden content and navigation inside the manual', () => {
+  const bytes = hardware(`
+    <nav>Menu</nav><div class="subsubmenus">Products</div>
+    <h3>Réglages<br>USB</h3><span hidden>Old settings</span>±5 V &amp; 48 kHz`)
+  const utf8 = Buffer.concat([Buffer.from('<meta charset="utf-8">'), bytes])
+  const { sections } = indexWeb(manual('es-8'), [utf8])
+  assert.deepEqual(sections.map(s => [s.heading, s.text]), [
+    ['User Manual', ''], ['Réglages USB', '±5 V & 48 kHz'],
+  ])
+})
+
 test('keeps mk3 algorithms, parameter labels and SD settings on their own pages', () => {
   const source = manual('disting-mk3')
   const result = indexWeb(source, [
