@@ -39,20 +39,22 @@ function result(hit) {
   const article = element('article')
   const meta = element('div')
   meta.className = 'meta'
+  const source = element('div')
   for (const { id, name } of hit.products) {
     const label = element('b', name)
     if (id === 'disting-ex') label.className = 'ex'
-    meta.append(label)
+    source.append(label)
   }
-  if (hit.version) meta.append(element('small', 'v' + hit.version))
+  if (hit.version) source.append(element('small', 'v' + hit.version))
   const destination = hit.page ? 'Page ' + hit.page : 'Section'
-  const link = element('a', destination + ' ↗')
+  const link = element('a', destination)
   link.href = hit.url
   link.setAttribute('aria-label', [destination, hit.heading, ...hit.products.map(p => p.name)].join(' · '))
-  meta.append(link)
-  const path = [...hit.parents, hit.heading].join(' › ')
+  meta.append(source, link)
+  const heading = highlighted('h2', hit.heading)
+  if (hit.parents.length) heading.prepend(highlighted('span', hit.parents.join(' › ')))
   const count = hit.count + (hit.count === 1 ? ' match' : ' matches')
-  article.append(meta, highlighted('h2', path), highlighted('p', hit.snippet),
+  article.append(meta, heading, highlighted('p', hit.snippet),
     element('small', hit.copyright ? count + ' · ' + hit.copyright : count))
   return article
 }
