@@ -110,3 +110,10 @@ The preview serves the static page and the saved catalogue at
 
 Run `npx playwright install chromium` once and `npm run test:browser`
 to exercise desktop and phone layouts against the built catalogue.
+
+**Copy link** shares the current search using `?q=Granulator&product=disting-ex`.
+An empty product value searches all products. **Preview shared link** plays
+the animation locally. Opening a link records the query and product in
+session storage before replay starts, so skipping or using reduced motion
+also counts as an opening. When storage is disabled, browser history
+remembers the opening for that entry on reload and return.

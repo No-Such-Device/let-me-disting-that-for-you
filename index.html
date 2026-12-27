@@ -17,11 +17,20 @@
         <option value="">All products</option>
       </select>
       <button disabled>Search</button>
+      <svg id="pointer" aria-hidden="true" width="24" height="30" hidden>
+        <path fill="#222" stroke="white" stroke-width="2" d="M2 2L21 16L13 17L18 26L13 28L8 19L2 24Z"/>
+      </svg>
     </form>
     <div class="actions">
       <span role="status">Loading manuals…</span>
       <button id="retry" hidden>Retry</button>
+      <div id="share" hidden>
+        <button id="preview">▶ Preview shared link</button>
+        <button id="copy">Copy link</button>
+      </div>
+      <button id="skip" hidden>Skip</button>
     </div>
+    <input id="address" aria-label="Shared link" readonly hidden>
     <section id="results" aria-label="Search results"></section>
     <button id="more" hidden>Show more results</button>
   </main>

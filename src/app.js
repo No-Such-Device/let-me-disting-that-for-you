@@ -1,4 +1,5 @@
 import { createSearch } from './search.js'
+import { firstOpening, replay, shareURL } from './share.js'
 
 const form = document.querySelector('form')
 const query = form.querySelector('input')
@@ -7,6 +8,11 @@ const status = document.querySelector('[role=status]')
 const results = document.querySelector('#results')
 const more = document.querySelector('#more')
 const retry = document.querySelector('#retry')
+const share = document.querySelector('#share')
+const preview = document.querySelector('#preview')
+const copy = document.querySelector('#copy')
+const address = document.querySelector('#address')
+const skip = document.querySelector('#skip')
 let search
 let hits = []
 let terms = []
@@ -63,12 +69,36 @@ function showBatch() {
 
 function render() {
   const text = query.value.trim()
+  share.hidden = !text
+  address.hidden = true
+  copy.textContent = 'Copy link'
   terms = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
   hits = search(text, product.value)
   results.replaceChildren()
   more.hidden = true
   if (hits.length) showBatch()
   else status.textContent = text ? 'No matches · Try delay or USB' : 'Try MIDI clock, delay or USB'
+}
+
+function play(text) {
+  results.replaceChildren()
+  more.hidden = share.hidden = address.hidden = true
+  status.textContent = product.selectedOptions[0].textContent
+  replay(query, product, text, render)
+}
+
+function openSearch() {
+  const params = new URLSearchParams(location.search)
+  const text = params.get('q') ?? ''
+  query.value = text
+  product.value = params.get('product') ?? ''
+  if (product.selectedIndex < 0) {
+    product.value = ''
+    status.textContent = 'Product unavailable. Choose a product to search.'
+    return
+  }
+  if (text.trim() && firstOpening(text, product.value)) play(text)
+  else render()
 }
 
 async function load() {
@@ -88,12 +118,27 @@ async function load() {
     return
   }
   for (const field of form.elements) field.disabled = false
-  render()
+  openSearch()
 }
 
 form.onsubmit = event => {
   event.preventDefault()
-  render()
+  if (skip.hidden) render()
+  else skip.click()
+}
+preview.onclick = () => play(query.value)
+copy.onclick = async () => {
+  const url = shareURL(query.value, product.value)
+  try {
+    await navigator.clipboard.writeText(url)
+    if (url === shareURL(query.value, product.value)) copy.textContent = 'Link copied'
+  } catch {
+    if (url !== shareURL(query.value, product.value)) return
+    address.value = url
+    address.hidden = false
+    address.focus()
+    address.select()
+  }
 }
 query.oninput = product.onchange = render
 more.onclick = showBatch

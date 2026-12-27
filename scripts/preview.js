@@ -7,6 +7,7 @@ const files = new Map([
   ['/site.css', ['site.css', 'text/css']],
   ['/src/app.js', ['src/app.js', 'text/javascript']],
   ['/src/search.js', ['src/search.js', 'text/javascript']],
+  ['/src/share.js', ['src/share.js', 'text/javascript']],
   ['/manuals.json', [join(process.env.DATA_DIR ?? 'data', 'manuals.json'), 'application/json']],
 ])
 

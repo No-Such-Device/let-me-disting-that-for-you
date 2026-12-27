@@ -51,6 +51,7 @@ h1 {
 }
 
 form {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr minmax(0, 32%) auto;
   gap: 8px;
@@ -78,6 +79,10 @@ input::placeholder { color: var(--muted); }
 }
 .actions { justify-content: space-between; margin: 18px 0; font-size: 14px; }
 .actions button { padding: 8px 12px; }
+#share { margin-left: auto; }
+#address { width: 100%; box-sizing: border-box; }
+#pointer { position: absolute; left: 20px; top: 30px; pointer-events: none; }
+#pointer[hidden] { display: none; }
 article { margin: 12px 0; padding: 20px; overflow-wrap: anywhere; }
 b { color: var(--mint); font-family: ui-monospace, Menlo, Consolas, monospace; }
 .ex { color: var(--blue); }
