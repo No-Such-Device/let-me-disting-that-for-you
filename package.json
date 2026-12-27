@@ -8,10 +8,15 @@
   "scripts": {
     "test": "node --test",
     "catalogue": "node scripts/catalogue.js",
-    "refresh": "node scripts/refresh.js"
+    "refresh": "node scripts/refresh.js",
+    "preview": "node scripts/preview.js",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
     "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0"
   }
 }

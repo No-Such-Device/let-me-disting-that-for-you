@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Let me disting that for you</title>
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <header><span aria-hidden="true">▂▅█▃▆▂</span> Expert Sleepers / Manuals</header>
+  <main>
+    <h1>Let me <em>disting</em> that for you</h1>
+    <form role="search" autocomplete="off">
+      <input type="search" aria-label="Search manuals" placeholder="Search manuals" disabled>
+      <select aria-label="Product" disabled>
+        <option value="">All products</option>
+      </select>
+      <button disabled>Search</button>
+    </form>
+    <div class="actions">
+      <span role="status">Loading manuals…</span>
+      <button id="retry" hidden>Retry</button>
+    </div>
+    <section id="results" aria-label="Search results"></section>
+    <button id="more" hidden>Show more results</button>
+  </main>
+  <footer>© Expert Sleepers</footer>
+</body>
+</html>

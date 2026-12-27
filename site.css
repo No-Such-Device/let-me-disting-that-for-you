@@ -1,0 +1,95 @@
+:root {
+  color-scheme: light;
+  --bg: #eff4fa;
+  --panel: white;
+  --ink: #132038;
+  --muted: #495d76;
+  --edge: #cbd6e4;
+  --accent: #b63b0b;
+  --hit: #ffe2c9;
+  --mint: #006950;
+  --blue: #354db0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #10151c;
+    --panel: #1b232e;
+    --ink: #f3f7ff;
+    --muted: #b3c1d2;
+    --edge: #344152;
+    --accent: #ff9966;
+    --hit: #55402e;
+    --mint: #7ee6ca;
+    --blue: #acc3ff;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+  margin: 5vh auto;
+  padding: 0 5vw;
+  max-width: 720px;
+}
+
+header, footer, small {
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+header { text-transform: uppercase; }
+header span, em, a { color: var(--accent); }
+footer { margin-top: 26px; }
+
+h1 {
+  font-size: clamp(30px, 6vw, 49px);
+  line-height: 1.1;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 32%) auto;
+  gap: 8px;
+}
+input, select, button, article {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: inherit;
+  border-radius: 9px;
+  padding: 12px;
+  font: inherit;
+  min-width: 0;
+}
+button, select { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+form button { background: var(--accent); color: var(--bg); font-weight: bold; }
+input::placeholder { color: var(--muted); }
+
+.actions, .meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions { justify-content: space-between; margin: 18px 0; font-size: 14px; }
+.actions button { padding: 8px 12px; }
+article { margin: 12px 0; padding: 20px; overflow-wrap: anywhere; }
+b { color: var(--mint); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.ex { color: var(--blue); }
+.meta a { margin-left: auto; font-weight: bold; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h2 { font-size: 21px; margin: 12px 0 4px; }
+p { margin: 0; color: var(--muted); }
+mark { color: var(--ink); background: var(--hit); border-radius: 3px; }
+article > small { display: block; margin-top: 12px; }
+
+@media (max-width: 580px) {
+  form { grid-template-columns: 1fr auto; }
+  input { grid-column: 1 / -1; }
+  article { padding: 16px; }
+}

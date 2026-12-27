@@ -100,3 +100,13 @@ path alongside the plain-text snippet. A shared result lists all applicable
 products or just the selected one. The count includes adjacent phrase
 matches (including prefixes) in the printed heading and body. A match
 through inheritance or separated words alone counts once.
+
+## Preview the search page
+
+After building the data, run `npm run preview` and open
+[the local site](http://127.0.0.1:8080). Set `PORT` to change the port.
+The preview serves the static page and the saved catalogue at
+`/manuals.json`. It reads from the same `DATA_DIR` as the refresh command.
+
+Run `npx playwright install chromium` once and `npm run test:browser`
+to exercise desktop and phone layouts against the built catalogue.

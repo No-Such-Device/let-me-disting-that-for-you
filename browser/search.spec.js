@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createSearch } from '../src/search.js'
+
+const manuals = JSON.parse(readFileSync(join(process.env.DATA_DIR ?? 'data', 'manuals.json')))
+const search = createSearch(manuals)
+
+test('searches all manuals and progressively exposes every page in order', async ({ page }) => {
+  await page.goto('/')
+  const product = page.getByRole('combobox')
+  await expect(product).toBeEnabled()
+  await expect(product).toHaveValue('')
+  await expect(product.getByRole('option')).toHaveCount(manuals.flatMap(m => m.products).length + 1)
+  await expect(page.getByRole('status')).toContainText('Try MIDI clock')
+  await page.getByRole('searchbox').fill('Granulator')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const hits = search('Granulator')
+  const cards = page.getByRole('article')
+  await expect(cards).toHaveCount(20)
+  await expect(cards.first()).toContainText('disting NT')
+  await expect(cards.first()).toContainText('v' + hits[0].version)
+  await expect(cards.first()).toContainText(hits[0].copyright)
+  await expect(cards.first()).toContainText(hits[0].snippet)
+  await expect(cards.first().getByRole('heading')).toHaveText('Granulator')
+  await expect(cards.first().getByRole('link')).toHaveAttribute('href', /\.pdf#page=\d+$/)
+  const more = page.getByRole('button', { name: 'Show more results' })
+  for (let i = 20; i < hits.length; i += 20) {
+    await more.click()
+    await expect(cards.nth(i).getByRole('link')).toBeFocused()
+  }
+  await expect(more).toBeHidden()
+  await expect(cards).toHaveCount(hits.length)
+  expect(await cards.getByRole('link').evaluateAll(links => links.map(a => a.href)))
+    .toEqual(hits.map(hit => hit.url))
+  await expect(cards.getByText('disting EX', { exact: true }).first()).toBeVisible()
+  await product.selectOption('disting-ex')
+  await expect(cards).toHaveCount(Math.min(20, search('Granulator', 'disting-ex').length))
+  await expect(cards.getByText('disting NT', { exact: true })).toHaveCount(0)
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('web sections omit unpublished versions and keep state through theme changes', async ({ page }) => {
+  await page.goto('/')
+  const input = page.getByRole('searchbox')
+  const product = page.getByRole('combobox')
+  await product.selectOption('es-8')
+  await input.fill('USB')
+  const first = page.getByRole('article').first()
+  const hit = search('USB', 'es-8')[0]
+  await expect(first.getByRole('link')).toHaveAttribute('href', hit.url)
+  await expect(first.getByRole('heading')).toContainText(hit.heading)
+  await expect(first).toContainText(hit.copyright)
+  await expect(first).not.toContainText(/v\d|undefined|unknown/i)
+  for (const [colorScheme, color] of [['dark', 'rgb(16, 21, 28)'], ['light', 'rgb(239, 244, 250)']]) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('body')).toHaveCSS('background-color', color)
+    await expect(product).toHaveValue('es-8')
+    await expect(input).toHaveValue('USB')
+    await expect(first).toContainText(hit.snippet)
+  }
+  await input.fill('nosuchmatch123')
+  await expect(page.getByRole('status')).toContainText('No matches')
+  await expect(first).toHaveCount(0)
+  await input.clear()
+  await expect(page.getByRole('status')).toContainText('Try MIDI clock')
+})
+
+test('recovers from an unavailable catalogue', async ({ page }) => {
+  await page.route('**/manuals.json', route => route.fulfill({ status: 503 }), { times: 1 })
+  await page.goto('/')
+  await expect(page.getByRole('searchbox')).toBeDisabled()
+  await expect(page.getByRole('status')).toContainText('Could not load')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('searchbox')).toBeEnabled()
+})

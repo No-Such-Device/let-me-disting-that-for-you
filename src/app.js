@@ -1,0 +1,101 @@
+import { createSearch } from './search.js'
+
+const form = document.querySelector('form')
+const query = form.querySelector('input')
+const product = form.querySelector('select')
+const status = document.querySelector('[role=status]')
+const results = document.querySelector('#results')
+const more = document.querySelector('#more')
+const retry = document.querySelector('#retry')
+let search
+let hits = []
+let terms = []
+
+function element(tag, text) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  return node
+}
+
+function highlighted(tag, text) {
+  const node = element(tag)
+  let start = 0
+  for (const match of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    if (!terms.some(term => match[0].toLowerCase().startsWith(term))) continue
+    node.append(text.slice(start, match.index), element('mark', match[0]))
+    start = match.index + match[0].length
+  }
+  node.append(text.slice(start))
+  return node
+}
+
+function result(hit) {
+  const article = element('article')
+  const meta = element('div')
+  meta.className = 'meta'
+  for (const { id, name } of hit.products) {
+    const label = element('b', name)
+    if (id === 'disting-ex') label.className = 'ex'
+    meta.append(label)
+  }
+  if (hit.version) meta.append(element('small', 'v' + hit.version))
+  const destination = hit.page ? 'Page ' + hit.page : 'Section'
+  const link = element('a', destination + ' ↗')
+  link.href = hit.url
+  link.setAttribute('aria-label', [destination, hit.heading, ...hit.products.map(p => p.name)].join(' · '))
+  meta.append(link)
+  const path = [...hit.parents, hit.heading].join(' › ')
+  const count = hit.count + (hit.count === 1 ? ' match' : ' matches')
+  article.append(meta, highlighted('h2', path), highlighted('p', hit.snippet),
+    element('small', hit.copyright ? count + ' · ' + hit.copyright : count))
+  return article
+}
+
+function showBatch() {
+  const start = results.childElementCount
+  const batch = hits.slice(start, start + 20).map(result)
+  results.append(...batch)
+  more.hidden = results.childElementCount === hits.length
+  if (start) batch[0].querySelector('a').focus()
+  const total = hits.length + (hits.length === 1 ? ' result' : ' results')
+  status.textContent = more.hidden ? total : results.childElementCount + ' of ' + total
+}
+
+function render() {
+  const text = query.value.trim()
+  terms = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  hits = search(text, product.value)
+  results.replaceChildren()
+  more.hidden = true
+  if (hits.length) showBatch()
+  else status.textContent = text ? 'No matches · Try delay or USB' : 'Try MIDI clock, delay or USB'
+}
+
+async function load() {
+  retry.hidden = true
+  status.textContent = 'Loading manuals…'
+  try {
+    const response = await fetch('manuals.json')
+    if (!response.ok) throw new Error()
+    const manuals = await response.json()
+    if (!manuals.length) throw new Error()
+    search = createSearch(manuals)
+    const products = manuals.flatMap(manual => manual.products)
+    product.append(...products.map(p => new Option(p.name, p.id)))
+  } catch {
+    status.textContent = 'Could not load the manuals.'
+    retry.hidden = false
+    return
+  }
+  for (const field of form.elements) field.disabled = false
+  render()
+}
+
+form.onsubmit = event => {
+  event.preventDefault()
+  render()
+}
+query.oninput = product.onchange = render
+more.onclick = showBatch
+retry.onclick = load
+load()
