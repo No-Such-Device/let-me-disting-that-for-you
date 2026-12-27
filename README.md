@@ -128,6 +128,12 @@ session storage before replay starts, so skipping or using reduced motion
 also counts as an opening. When storage is disabled, browser history
 remembers the opening for that entry on reload and return.
 
+Link previews work without JavaScript or a loaded index. The server includes
+short search terms and recognized product names in the Open Graph preview,
+so consider the search public when sharing. Long queries, control characters
+and unknown products get the general site preview. URLs with parameters
+are marked `noindex` and `no-store`; the canonical page is always `/`.
+
 ## Serve with daily updates
 
 Run `npm start` to serve the same page with background checks enabled.
