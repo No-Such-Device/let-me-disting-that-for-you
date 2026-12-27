@@ -18,6 +18,30 @@ page URLs. A PDF has one URL. Its published version comes from the cover.
 A failed lookup goes to standard error and sets a nonzero exit status while
 other lookups continue.
 
+## Build or refresh search data
+
+Run `npm run refresh` once to build the catalogue and again to check for
+changes. Set `DATA_DIR` to a persistent directory (default `data/`). Run
+one refresh at a time. The command reports failures by manual ID and exits
+nonzero if any check fails.
+
+Serve only `manuals.json` from this directory. It contains the array for
+`createSearch`, in catalogue order. A first build needs all manuals before
+this file appears. Later builds can use a failed manual's last good index
+alongside successful updates. Each changed file is replaced by atomic rename.
+Keep the individual ID-named JSON files and `checks.json` between runs.
+The latter records successful check times in Unix milliseconds, index hashes
+and PDF download markers.
+
+PDF checks use conditional requests for the same URL and compare SHA-256
+on download. Web checks compare the extracted sections, links and metadata
+so unrelated markup changes leave the index alone. Validation includes
+version order, attribution, section links and sample heading searches.
+As a guard against partial downloads, a missing web page or a drop of more
+than 20% in PDF pages, heading count or text length keeps the previous
+index in place. Review the source and parser before accepting a genuine
+reduction.
+
 ## Maintain the product list
 
 Add newly confirmed manuals to `src/catalogue.js`. Keep existing IDs stable for

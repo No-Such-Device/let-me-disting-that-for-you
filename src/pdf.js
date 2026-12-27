@@ -30,8 +30,13 @@ async function readPage(doc, number) {
   return items.filter(item => item.str.trim()).map(item => {
     const [, , , , x, y] = item.transform
     return { text: item.str, x, y, right: x + item.width, height: item.height }
-  }).filter(item => !(item.y < 85 && (item.text === 'Page ' + number ||
-    (item.y < 50 && item.text === String(number)))))
+  }).filter(item => {
+    if (item.y < 85 && /^Page \d+$/.test(item.text)) {
+      if (item.text !== 'Page ' + number) throw new Error('Wrong printed page number on page ' + number)
+      return false
+    }
+    return !(item.y < 50 && item.text === String(number))
+  })
 }
 
 async function bookmarks(doc) {

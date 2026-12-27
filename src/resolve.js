@@ -28,7 +28,7 @@ function pdfLinks(html, listing) {
   return paths
 }
 
-function newer(parts, current) {
+export function newer(parts, current) {
   for (const [i, part] of parts.entries()) {
     if (part !== current[i]) return current[i] === undefined || part > current[i]
   }
