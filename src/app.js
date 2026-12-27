@@ -82,11 +82,18 @@ function render() {
   else status.textContent = text ? 'No matches · Try delay or USB' : 'Try MIDI clock, delay or USB'
 }
 
-function play(text) {
+function play(text, fromPreview = false) {
   results.replaceChildren()
   more.hidden = share.hidden = address.hidden = true
-  status.textContent = product.selectedOptions[0].textContent
-  replay(query, product, text, render)
+  status.textContent = 'Replaying · ' + product.selectedOptions[0].textContent
+  replay(query, product, text, skipFocused => {
+    render()
+    if (skipFocused) {
+      const next = fromPreview ? preview : results.querySelector('a') ?? query
+      next.focus()
+    }
+  })
+  if (fromPreview && !skip.hidden) skip.focus()
 }
 
 function openSearch() {
@@ -128,7 +135,7 @@ form.onsubmit = event => {
   if (skip.hidden) render()
   else skip.click()
 }
-preview.onclick = () => play(query.value)
+preview.onclick = () => play(query.value, true)
 copy.onclick = async () => {
   const url = shareURL(query.value, product.value)
   try {

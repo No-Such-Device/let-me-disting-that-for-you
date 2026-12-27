@@ -78,8 +78,17 @@ input::placeholder { color: var(--muted); }
   gap: 8px;
 }
 .actions { justify-content: space-between; margin: 18px 0; font-size: 14px; }
-.actions button { padding: 8px 12px; }
+.actions button { min-height: 44px; padding: 8px 12px; }
 #share { margin-left: auto; }
+#share:not([hidden]) { display: flex; gap: 8px; flex-wrap: wrap; }
+#preview::before {
+  content: "";
+  display: inline-block;
+  border: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  margin-right: 3px;
+}
+#copy { min-width: 7.5em; }
 #address { width: 100%; box-sizing: border-box; }
 #pointer { position: absolute; left: 20px; top: 30px; pointer-events: none; }
 #pointer[hidden] { display: none; }

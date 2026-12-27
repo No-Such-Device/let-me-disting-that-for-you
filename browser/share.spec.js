@@ -62,6 +62,7 @@ test('skips either phase, remembers each scope, and replays in a fresh tab', asy
   const manual = await links(page)
   await page.goto(all)
   await skip(page).click()
+  await expect(page.getByRole('article').first().getByRole('link')).toBeFocused()
   await expect(input(page)).toHaveValue('Granulator')
   expect(await links(page)).toEqual(manual)
 
@@ -101,6 +102,24 @@ test('reduced motion bypasses replay and records the opening', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(skip(page)).toBeHidden()
   await expect(input(page)).toHaveValue('USB')
+})
+
+test('keyboard preview hands focus to Skip and returns it after either exit', async ({ page }) => {
+  await pause(page)
+  await page.goto('/')
+  await product(page).selectOption('disting-nt')
+  await input(page).fill('Granulator')
+  const manual = await links(page)
+  const preview = page.getByRole('button', { name: 'Preview shared link' })
+  await preview.focus()
+  for (const exit of ['Enter', 'Escape', 'complete']) {
+    await page.keyboard.press('Enter')
+    await expect(skip(page)).toBeFocused()
+    if (exit === 'complete') await page.clock.runFor(2100)
+    else await page.keyboard.press(exit)
+    await expect(preview).toBeFocused()
+    expect(await links(page)).toEqual(manual)
+  }
 })
 
 test('offers manual copying and remembers reloads when browser storage is blocked', async ({ page }) => {

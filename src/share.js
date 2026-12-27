@@ -28,15 +28,24 @@ export function replay(input, product, text, render) {
   let frame
   let start
 
+  function onKey(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      finish()
+    }
+  }
+
   function finish() {
+    const skipFocused = document.activeElement === skip
     cancelAnimationFrame(frame)
+    document.removeEventListener('keydown', onKey)
     motion.removeEventListener('change', finish)
     pointer.setAttribute('hidden', '')
     skip.hidden = true
     skip.onclick = null
     input.readOnly = product.disabled = false
     input.value = text
-    render()
+    render(skipFocused)
   }
 
   function type(now) {
@@ -55,6 +64,7 @@ export function replay(input, product, text, render) {
   input.readOnly = product.disabled = true
   skip.hidden = false
   skip.onclick = finish
+  document.addEventListener('keydown', onKey)
   motion.addEventListener('change', finish)
   pointer.removeAttribute('hidden')
   pointer.animate([{ transform: 'translate(155px, 90px)' }, { transform: 'translate(0, 0)' }],
