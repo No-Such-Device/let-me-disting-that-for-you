@@ -101,3 +101,53 @@ test('incomplete bootstrap retries on start even with recent checks', async t =>
   assert.equal(runs, 1)
   assert.equal((await get('/manuals.json')).status, 503)
 })
+
+const home = 'https://lmdtfy.nosuch.dev/'
+
+test('the initial HTML previews the site and serves its image before any manual refresh', async t => {
+  const { start } = await setup(t)
+  const { get } = await start()
+  const response = await get('/')
+  assert.equal(response.headers.get('x-robots-tag'), null)
+  const head = (await response.text()).split('</head>')[0]
+  assert.ok(head.includes(`<link rel="canonical" href="${home}">`))
+  assert.match(head, /name="description" content="Search Expert Sleepers manuals/)
+  assert.match(head, /property="og:title" content="Let me disting that for you"/)
+  assert.match(head, /property="og:type" content="website"/)
+  assert.match(head, /property="og:description" content="Search Expert Sleepers manuals/)
+  assert.ok(head.includes(`property="og:url" content="${home}"`))
+  assert.ok(head.includes(`property="og:image" content="${home}preview.png"`))
+  assert.match(head, /property="og:image:alt" content="[^"]+"/)
+  assert.match(head, /name="twitter:card" content="summary_large_image"/)
+
+  const image = await get('/preview.png')
+  assert.equal(image.headers.get('content-type'), 'image/png')
+  const bytes = Buffer.from(await image.arrayBuffer())
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  assert.equal(bytes.readUInt32BE(16), 1200)
+  assert.equal(bytes.readUInt32BE(20), 630)
+})
+
+test('social previews isolate and escape only the shared search and known filter', async t => {
+  const { start } = await setup(t)
+  const { get } = await start()
+  const params = new URLSearchParams({ q: 'MIDI + "><script>$&</script> #?', product: 'disting-ex' })
+  const response = await get('/?' + params + '&extra=secret')
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  const html = await response.text()
+  assert.ok(html.includes(`<link rel="canonical" href="${home}">`))
+  assert.ok(html.includes(`property="og:url" content="${home}?${params.toString().replace('&', '&amp;')}"`))
+  assert.ok(html.includes('MIDI + &quot;&gt;&lt;script&gt;$&amp;&lt;/script&gt; #?”'))
+  assert.match(html, /in the Expert Sleepers disting EX manual/)
+  assert.doesNotMatch(html, /secret|<script>/)
+
+  const all = await (await get('/?q=MIDI+clock&product=')).text()
+  assert.match(all, /property="og:description" content="Replay a search for “MIDI clock” across Expert Sleepers/)
+  const root = await (await get('/')).text()
+  for (const query of ['q=+', 'q=abc&product=fake', 'q=ab%E2%80%AEcd', 'q=' + 'x'.repeat(500)]) {
+    const fallback = await get('/?' + query)
+    assert.equal(fallback.headers.get('x-robots-tag'), 'noindex')
+    assert.equal(await fallback.text(), root)
+  }
+})
