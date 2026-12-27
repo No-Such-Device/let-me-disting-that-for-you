@@ -117,3 +117,37 @@ the animation locally. Opening a link records the query and product in
 session storage before replay starts, so skipping or using reduced motion
 also counts as an opening. When storage is disabled, browser history
 remembers the opening for that entry on reload and return.
+
+## Serve with daily updates
+
+Run `npm start` to serve the same page with background checks enabled.
+The default address is http://127.0.0.1:8080. Set `HOST`, `PORT` and
+`DATA_DIR` for the runtime environment. Use one server per data directory.
+Stop it before running a manual refresh on that directory.
+
+The server opens immediately and starts one worker if a check is overdue.
+The next check runs 24 hours after the worker finishes. The modification
+time of `checks.json` records the last completed pass, including passes
+where some downloads failed. Preserve modification times when restoring
+the directory. A stopped server has no external timer. After any number
+of missed days, startup runs just one check. An interrupted pass can retry
+on restart. If the directory has no complete catalogue, the server starts
+a build immediately and returns 503 for `/manuals.json` until it succeeds.
+Build the initial catalogue before accepting traffic.
+
+The container expects a writable volume at `/data`. To test it locally
+with a new volume, run these commands from the project directory.
+
+```sh
+docker build -t manual-search .
+docker volume create manuals
+docker run --rm -v manuals:/data manual-search npm run refresh
+docker run --rm -p 127.0.0.1:8080:8080 -v manuals:/data manual-search
+```
+
+The Fly.io configuration targets a single Machine with a persistent
+`manuals` volume, automatic start on traffic and idle stop. The image
+contains no manual data. Populate the volume as above or restore a
+complete data directory before first use. The app name is supplied
+separately. Check the configuration locally with
+`fly config validate --strict --app let-me-disting-that-for-you`.

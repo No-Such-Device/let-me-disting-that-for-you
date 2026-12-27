@@ -136,11 +136,11 @@ export async function refresh(dir, { sources = catalogue, request = fetch } = {}
       if (previous?.id === id && same(previous.products, source.products)) manuals.push(previous)
     }
   }
-  await replace(state, JSON.stringify(checks))
   const complete = manuals.length === sources.length
   if (complete) {
     const json = JSON.stringify(manuals)
     if (json !== published) await replace(bundle, json)
   }
+  await replace(state, JSON.stringify(checks))
   return { updated, errors, complete }
 }

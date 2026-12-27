@@ -9,7 +9,8 @@
     "test": "node --test",
     "catalogue": "node scripts/catalogue.js",
     "refresh": "node scripts/refresh.js",
-    "preview": "node scripts/preview.js",
+    "start": "node scripts/serve.js",
+    "preview": "node scripts/serve.js --preview",
     "test:browser": "playwright test"
   },
   "dependencies": {
