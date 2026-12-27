@@ -79,7 +79,9 @@ function render() {
   results.replaceChildren()
   more.hidden = true
   if (hits.length) showBatch()
-  else status.textContent = text ? 'No matches · Try delay or USB' : 'Try MIDI clock, delay or USB'
+  else if (!text) status.textContent = 'Try MIDI clock, delay or USB'
+  else if (product.value) status.textContent = 'No matches in ' + product.selectedOptions[0].textContent + '. Try All products.'
+  else status.textContent = 'No matches. Try a shorter search.'
 }
 
 function play(text, fromPreview = false) {
@@ -111,6 +113,7 @@ function openSearch() {
 }
 
 async function load() {
+  const retrying = !retry.hidden
   retry.hidden = true
   status.textContent = 'Loading manuals…'
   try {
@@ -124,10 +127,12 @@ async function load() {
   } catch {
     status.textContent = 'Could not load the manuals.'
     retry.hidden = false
+    if (retrying) retry.focus()
     return
   }
   for (const field of form.elements) field.disabled = false
   openSearch()
+  if (retrying) (skip.hidden ? query : skip).focus()
 }
 
 form.onsubmit = event => {

@@ -40,7 +40,8 @@ header, footer, small {
   color: var(--muted);
 }
 header { text-transform: uppercase; }
-header span, em, a { color: var(--accent); }
+header svg { vertical-align: middle; }
+header svg, em, a { color: var(--accent); }
 footer { margin-top: 26px; }
 
 h1 {
@@ -53,7 +54,7 @@ h1 {
 form {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr minmax(0, 32%) auto;
+  grid-template-columns: 1fr 15em auto;
   gap: 8px;
 }
 input, select, button, article {
@@ -65,10 +66,15 @@ input, select, button, article {
   font: inherit;
   min-width: 0;
 }
-button, select { cursor: pointer; }
-button:hover, select:hover { border-color: var(--accent); }
+input, select, button { border-color: color-mix(in srgb, var(--muted) 70%, var(--edge)); }
+button:enabled, select:enabled { cursor: pointer; }
+button:enabled:hover, select:enabled:hover { border-color: var(--accent); }
+button:disabled { background: var(--edge); color: var(--muted); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-form button { background: var(--accent); color: var(--bg); font-weight: bold; }
+form button { background: var(--accent); border-color: transparent; color: var(--bg); font-weight: bold; }
+form button:enabled:hover { text-decoration: underline; text-underline-offset: .2em; }
+input { caret-color: var(--accent); }
+::selection { background: var(--accent); color: var(--bg); }
 input::placeholder { color: var(--muted); }
 
 .actions, .meta, .meta div {
@@ -78,6 +84,7 @@ input::placeholder { color: var(--muted); }
   gap: 8px;
 }
 .actions { justify-content: space-between; margin: 18px 0; font-size: 14px; }
+[role=status] { font-variant-numeric: tabular-nums; }
 .actions button { min-height: 44px; padding: 8px 12px; }
 #share { margin-left: auto; }
 #share:not([hidden]) { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -121,8 +128,12 @@ p { margin: 0; color: var(--muted); }
 mark { color: var(--ink); background: var(--hit); border-radius: 3px; }
 article > small { display: block; margin-top: 12px; }
 
-@media (max-width: 580px) {
+@media (max-width: 40em) {
   form { grid-template-columns: 1fr auto; }
   input { grid-column: 1 / -1; }
   article { padding: 16px; }
+}
+
+@media (max-width: 22em) {
+  form { grid-template-columns: 1fr; }
 }

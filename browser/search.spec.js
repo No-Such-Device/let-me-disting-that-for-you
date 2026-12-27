@@ -61,7 +61,7 @@ test('web sections omit unpublished versions and keep state through theme change
     await expect(first).toContainText(hit.snippet)
   }
   await input.fill('nosuchmatch123')
-  await expect(page.getByRole('status')).toContainText('No matches')
+  await expect(page.getByRole('status')).toContainText('No matches in ES-8')
   await expect(first).toHaveCount(0)
   await input.clear()
   await expect(page.getByRole('status')).toContainText('Try MIDI clock')
@@ -73,7 +73,7 @@ test('recovers from an unavailable catalogue', async ({ page }) => {
   await expect(page.getByRole('searchbox')).toBeDisabled()
   await expect(page.getByRole('status')).toContainText('Could not load')
   await page.getByRole('button', { name: 'Retry' }).click()
-  await expect(page.getByRole('searchbox')).toBeEnabled()
+  await expect(page.getByRole('searchbox')).toBeFocused()
 })
 
 test('keeps long product names clear of the manual link on narrow screens', async ({ page }) => {
